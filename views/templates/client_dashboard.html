@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Sala de Lectura{% endblock %}
+
+{% block content %}
+<h2>📖 Sala de Lectura</h2>
+<p style="text-align:center; font-style:italic; color:var(--leather); margin-bottom:2rem;">
+    Bienvenido al scriptorium, ilustre lector <strong>{{ user.name }}</strong>.
+</p>
+
+<div class="dashboard-menu">
+    <div class="menu-card">
+        <h3>📚 Catálogo de Tomos</h3>
+        <p style="margin-bottom:1rem; color:var(--leather); font-style:italic;">Explora los libros disponibles en la biblioteca</p>
+        <a href="/client/books" class="btn btn-primary">Ver Catálogo</a>
+    </div>
+
+    <div class="menu-card">
+        <h3>🔍 Buscar en el Archivo</h3>
+        <form action="/client/search" method="GET" class="search-form" style="flex-direction:column; gap:0.6rem;">
+            <input type="text" name="q" placeholder="Escribe tu búsqueda..." style="width:100%;">
+            <select name="type" style="width:100%; padding:0.55rem 0.9rem; background:var(--parchment); border:1px solid var(--border-pattern); border-radius:3px; font-family:'IM Fell English',serif; color:var(--ink-dark);">
+                <option value="title">Por título</option>
+                <option value="author">Por autor</option>
+                <option value="category">Por categoría</option>
+            </select>
+            <button type="submit" class="btn" style="width:100%; text-align:center;">Consultar el Archivo</button>
+        </form>
+    </div>
+
+    <div class="menu-card">
+        <h3>📖 Mis Reservas</h3>
+        <p style="margin-bottom:1rem; color:var(--leather); font-style:italic;">Consulta y gestiona tus tomos reservados</p>
+        <a href="/client/my-reservations" class="btn btn-primary">Ver Mis Reservas</a>
+    </div>
+</div>
+{% endblock %}

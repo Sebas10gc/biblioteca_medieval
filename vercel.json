@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "app.py",
+      "use": "@vercel/python"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "app.py"
+    }
+  ],
+  "env": {
+    "SUPABASE_URL": "https://ibhkhsebocecegmdnrco.supabase.co",
+    "SUPABASE_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImliaGtoc2Vib2NlY2VnbWRucmNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk0NzQzMDMsImV4cCI6MjA5NTA1MDMwM30.e6FZ9nZuqfgUHjP2csg7x0mbjH3jHR6emAhzUwNn7xo"
+  }
+}

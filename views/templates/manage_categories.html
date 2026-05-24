@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="back-nav">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-outline btn-sm">← Volver al Panel</a>
+</div>
+
+<h2>🏷️ Gestión de Categorías</h2>
+
+<div class="admin-form-section">
+    <h3>Agregar Nueva Categoría</h3>
+    <form method="POST" action="{{ url_for('add_category') }}" class="inline-form">
+        <div class="form-group">
+            <label for="category_name">Nombre de la categoría:</label>
+            <input type="text" id="category_name" name="name" placeholder="Ej: Terror, Romance, Ciencia Ficción" required class="form-input">
+        </div>
+        <button type="submit" class="btn btn-primary">Agregar Categoría</button>
+    </form>
+</div>
+
+<div class="admin-table-section">
+    <h3>Categorías Registradas</h3>
+    
+    <!-- Filtro de búsqueda -->
+    <div class="search-filter">
+        <input type="text" id="searchCategory" placeholder="🔍 Buscar categoría..." class="form-input" onkeyup="filterCategories()">
+    </div>
+    
+    <table class="admin-table" id="categoriesTable">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for category in categories %}
+            <tr class="category-row" id="category-row-{{ category.id }}">
+                <td>{{ category.id }}</td>
+                <td>
+                    <!-- Vista normal -->
+                    <span class="category-name" id="name-view-{{ category.id }}">{{ category.name }}</span>
+                    
+                    <!-- Formulario de edición (oculto por defecto) -->
+                    <form method="POST" action="{{ url_for('edit_category', category_id=category.id) }}" 
+                          class="edit-form" id="edit-form-{{ category.id }}" style="display: none;">
+                        <input type="text" name="name" value="{{ category.name }}" required class="form-input form-input-sm">
+                        <button type="submit" class="btn btn-primary btn-sm">💾 Guardar</button>
+                        <button type="button" onclick="cancelEdit('{{ category.id }}')" class="btn btn-outline btn-sm">Cancelar</button>
+                    </form>
+                </td>
+                <td>
+                    <!-- Botones de acción -->
+                    <div id="action-buttons-{{ category.id }}">
+                        <button onclick="editCategory('{{ category.id }}')" class="btn btn-outline btn-sm">
+                            ✏️ Editar
+                        </button>
+                        <a href="{{ url_for('delete_category', category_id=category.id) }}"
+                           onclick="return confirm('¿Eliminar esta categoría?')"
+                           class="btn btn-danger btn-sm">
+                            🗑️ Eliminar
+                        </a>
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="3" style="text-align: center;">No hay categorías registradas</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+
+
+<script>
+    // Editar categoría (mostrar formulario de edición)
+    function editCategory(categoryId) {
+        // Ocultar vista normal
+        document.getElementById(`name-view-${categoryId}`).style.display = 'none';
+        document.getElementById(`action-buttons-${categoryId}`).style.display = 'none';
+        
+        // Mostrar formulario de edición
+        document.getElementById(`edit-form-${categoryId}`).style.display = 'flex';
+        
+        // Enfocar el input
+        const input = document.querySelector(`#edit-form-${categoryId} input`);
+        if (input) input.focus();
+    }
+    
+    // Cancelar edición
+    function cancelEdit(categoryId) {
+        // Mostrar vista normal
+        document.getElementById(`name-view-${categoryId}`).style.display = 'inline';
+        document.getElementById(`action-buttons-${categoryId}`).style.display = 'inline-block';
+        
+        // Ocultar formulario de edición
+        document.getElementById(`edit-form-${categoryId}`).style.display = 'none';
+    }
+    
+    // Filtrar categorías
+    function filterCategories() {
+        const input = document.getElementById('searchCategory');
+        const filter = input.value.toLowerCase();
+        const rows = document.querySelectorAll('.category-row');
+        
+        rows.forEach(row => {
+            const nameSpan = row.querySelector('.category-name');
+            if (nameSpan) {
+                const name = nameSpan.textContent.toLowerCase();
+                if (name.includes(filter)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            }
+        });
+    }
+    
+    // Confirmar eliminación con nombre personalizado
+    document.querySelectorAll('.btn-danger').forEach(link => {
+        link.addEventListener('click', function(e) {
+            const row = this.closest('tr');
+            const nameSpan = row.querySelector('.category-name');
+            const categoryName = nameSpan ? nameSpan.textContent : 'esta categoría';
+            if (!confirm(`¿Estás seguro de que deseas eliminar la categoría "${categoryName}"?`)) {
+                e.preventDefault();
+            }
+        });
+    });
+</script>
+{% endblock %}

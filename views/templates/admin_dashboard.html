@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Cámara del Guardián{% endblock %}
+
+{% block content %}
+<h2>⚔ Cámara del Guardián</h2>
+<p style="text-align:center; font-style:italic; color:var(--leather); margin-bottom:2rem;">
+    Bienvenido, Guardián <strong>{{ user.name }}</strong>. El scriptorium te aguarda.
+</p>
+
+<div class="dashboard-menu">
+    <div class="menu-card">
+        <h3>📚 Gestión de Tomos</h3>
+        <p style="margin-bottom:1rem; color:var(--leather); font-style:italic;">Administra el acervo de obras sagradas</p>
+        <a href="/admin/books" class="btn btn-primary">Administrar Libros</a>
+    </div>
+
+    <div class="menu-card">
+        <h3>✍ Gestión de Escribas</h3>
+        <p style="margin-bottom:1rem; color:var(--leather); font-style:italic;">Registra y edita los autores del reino</p>
+        <a href="/admin/authors" class="btn">Administrar Autores</a>
+    </div>
+
+    <div class="menu-card">
+        <h3>🏷 Pergaminos de Categoría</h3>
+        <p style="margin-bottom:1rem; color:var(--leather); font-style:italic;">Clasifica el conocimiento por gremio</p>
+        <a href="/admin/categories" class="btn">Administrar Categorías</a>
+    </div>
+
+    <div class="menu-card">
+        <h3>📋 Registros de Reserva</h3>
+        <p style="margin-bottom:1rem; color:var(--leather); font-style:italic;">Consulta las reservas de los lectores</p>
+        <a href="/admin/reservations" class="btn">Ver Reservas</a>
+    </div>
+
+    <div class="menu-card">
+        <h3>📥 Pergaminos Descargados</h3>
+        <p style="margin-bottom:1rem; color:var(--leather); font-style:italic;">Registro de todas las copias distribuidas</p>
+        <a href="/admin/downloads" class="btn">Ver Descargas</a>
+    </div>
+</div>
+{% endblock %}

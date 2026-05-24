@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Catálogo - Biblioteca Virtual{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>📚 Catálogo de Libros</h1>
+    <p class="subtitle">Explora nuestra colección de libros físicos y digitales</p>
+</div>
+
+<!-- Barra de búsqueda -->
+<div class="search-section">
+    <form action="{{ url_for('home') }}" method="GET" class="search-form">
+        <div class="search-row">
+            <input type="text" name="q" value="{{ search_query }}" placeholder="Buscar libros..." class="search-input">
+            <select name="type" class="search-select">
+                <option value="title" {% if search_type == 'title' %}selected{% endif %}>Por título</option>
+                <option value="author" {% if search_type == 'author' %}selected{% endif %}>Por autor</option>
+                <option value="category" {% if search_type == 'category' %}selected{% endif %}>Por categoría</option>
+            </select>
+            <button type="submit" class="btn btn-primary">🔍 Buscar</button>
+            {% if search_query %}
+                <a href="{{ url_for('home') }}" class="btn btn-outline">✕ Limpiar</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+{% if search_query %}
+<div class="search-info">
+    <p>Resultados para "<strong>{{ search_query }}</strong>" ({{ search_type }}): {{ books|length }} libro(s) encontrado(s)</p>
+</div>
+{% endif %}
+
+<div class="books-grid">
+    {% for book in books %}
+    <div class="book-card">
+        <div class="book-card-header">
+            {% if book.file_url %}
+                <span class="badge badge-digital">📱 Digital</span>
+            {% else %}
+                <span class="badge badge-physical">📖 Físico</span>
+            {% endif %}
+            {% if book.available %}
+                <span class="badge badge-available">Disponible</span>
+            {% else %}
+                <span class="badge badge-unavailable">No disponible</span>
+            {% endif %}
+        </div>
+        <h3 class="book-title">{{ book.title }}</h3>
+        <p class="book-meta"><strong>ISBN:</strong> {{ book.isbn }}</p>
+        <p class="book-meta"><strong>Año:</strong> {{ book.year }}</p>
+        {% if book.authors %}
+        <p class="book-meta"><strong>Autor(es):</strong> 
+            {% for author in book.authors %}{{ author.name }}{% if not loop.last %}, {% endif %}{% endfor %}
+        </p>
+        {% endif %}
+        {% if book.categories %}
+        <p class="book-meta"><strong>Categoría:</strong>
+            {% for cat in book.categories %}{{ cat.name }}{% if not loop.last %}, {% endif %}{% endfor %}
+        </p>
+        {% endif %}
+        <div class="book-card-footer">
+            <a href="{{ url_for('book_detail_public', book_id=book.id) }}" class="btn btn-primary btn-sm">Ver Detalles</a>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p>📭 No se encontraron libros{% if search_query %} para "{{ search_query }}"{% endif %}.</p>
+        {% if search_query %}<a href="{{ url_for('home') }}" class="btn btn-outline">Ver todos los libros</a>{% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

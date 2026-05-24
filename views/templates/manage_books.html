@@ -1,0 +1,870 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="back-nav">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-outline btn-sm">← Volver al Panel</a>
+</div>
+
+<h2>📚 Gestión de Libros</h2>
+
+<!-- Estadísticas rápidas -->
+<div class="stats-cards">
+    <div class="stat-card">
+        <div class="stat-number">{{ books|length }}</div>
+        <div class="stat-label">Total Libros</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ books|selectattr('available', 'equalto', true)|list|length }}</div>
+        <div class="stat-label">Libros Disponibles</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ authors|length }}</div>
+        <div class="stat-label">Autores</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ categories|length }}</div>
+        <div class="stat-label">Categorías</div>
+    </div>
+</div>
+
+<!-- Formulario para agregar libro (Modal) -->
+<button class="btn btn-primary btn-add-book" onclick="openAddModal()">
+    ➕ Agregar Nuevo Libro
+</button>
+
+<!-- Modal para agregar libro -->
+<div id="addModal" class="modal" style="display: none;">
+    <div class="modal-content modal-large">
+        <div class="modal-header">
+            <h3>📖 Agregar Nuevo Libro</h3>
+            <span class="close" onclick="closeAddModal()">&times;</span>
+        </div>
+        <form method="POST" action="/admin/books/add" id="addBookForm">
+            <div class="modal-body">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Título:</label>
+                        <input type="text" name="title" required placeholder="Ej: Cien Años de Soledad">
+                    </div>
+                    <div class="form-group">
+                        <label>ISBN:</label>
+                        <input type="text" name="isbn" required placeholder="978-84-376-0494-7">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Año de Publicación:</label>
+                        <input type="number" name="year" required placeholder="1967">
+                    </div>
+                    <div class="form-group">
+                        <label>URL del PDF:</label>
+                        <input type="text" name="file_url" placeholder="https://example.com/libro.pdf">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Autores (Ctrl+Click para múltiples):</label>
+                        <select name="authors" multiple size="4">
+                            {% for author in authors %}
+                                <option value="{{ author.id }}">{{ author.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Categorías (Ctrl+Click para múltiples):</label>
+                        <select name="categories" multiple size="4">
+                            {% for category in categories %}
+                                <option value="{{ category.id }}">{{ category.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="available" checked>
+                        <span>Disponible para reserva</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="submit" class="btn btn-primary">💾 Guardar Libro</button>
+                <button type="button" onclick="closeAddModal()" class="btn btn-outline">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Tabla de libros existentes -->
+<div class="books-table-container">
+    <h3>📚 Catálogo de Libros</h3>
+    
+    <!-- Filtros y búsqueda -->
+<div class="filters-bar">
+    <div class="search-box">
+        <input type="text" id="searchBook" placeholder="🔍 Buscar por título (ej: 'Ha' para Harry Potter)..." class="form-input" onkeyup="filterBooks()">
+    </div>
+</div>
+    
+</div>
+    
+</div>
+    
+    <table class="admin-table" id="booksTable">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Título</th>
+                <th>ISBN</th>
+                <th>Año</th>
+                <th>Autores</th>
+                <th>Categorías</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for book in books %}
+            <tr class="book-row" data-available="{{ book.available }}" data-title="{{ book.title|lower }}">
+                <td>{{ book.id }}</td>
+                <td class="book-title">{{ book.title }}</td>
+                <td>{{ book.isbn }}</td>
+                <td>{{ book.year }}</td>
+                <td>
+                    {% for author in book.authors %}
+                        <span class="badge badge-author">{{ author.name }}</span>
+                    {% endfor %}
+                </td>
+                <td>
+                    {% for category in book.categories %}
+                        <span class="badge badge-category">{{ category.name }}</span>
+                    {% endfor %}
+                </td>
+                <td>
+                    <span class="status-badge {% if book.available %}status-available{% else %}status-unavailable{% endif %}">
+                        {% if book.available %}✓ Disponible{% else %}✗ No disponible{% endif %}
+                    </span>
+                </td>
+                <td>
+                    <button onclick="openEditModal('{{ book.id }}')" class="btn btn-outline btn-sm">
+                        ✏️ Editar
+                    </button>
+                    <a href="/admin/books/delete/{{ book.id }}" 
+                       class="btn btn-danger btn-sm" 
+                       onclick="return confirm('¿Eliminar el libro &quot;{{ book.title }}&quot;?')">
+                        🗑️ Eliminar
+                    </a>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="8" style="text-align: center;">No hay libros registrados</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Modal para editar libro -->
+<div id="editModal" class="modal" style="display: none;">
+    <div class="modal-content modal-large">
+        <div class="modal-header">
+            <h3>✏️ Editar Libro</h3>
+            <span class="close" onclick="closeEditModal()">&times;</span>
+        </div>
+        <form method="POST" id="editBookForm" action="">
+            <div class="modal-body">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Título:</label>
+                        <input type="text" name="title" id="edit_title" required>
+                    </div>
+                    <div class="form-group">
+                        <label>ISBN:</label>
+                        <input type="text" name="isbn" id="edit_isbn" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Año de Publicación:</label>
+                        <input type="number" name="year" id="edit_year" required>
+                    </div>
+                    <div class="form-group">
+                        <label>URL del PDF:</label>
+                        <input type="text" name="file_url" id="edit_file_url">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Autores (Ctrl+Click para múltiples):</label>
+                        <select name="authors" multiple id="edit_authors" size="4">
+                            {% for author in authors %}
+                                <option value="{{ author.id }}">{{ author.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Categorías (Ctrl+Click para múltiples):</label>
+                        <select name="categories" multiple id="edit_categories" size="4">
+                            {% for category in categories %}
+                                <option value="{{ category.id }}">{{ category.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="available" id="edit_available">
+                        <span>Disponible para reserva</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="submit" class="btn btn-primary">💾 Guardar Cambios</button>
+                <button type="button" onclick="closeEditModal()" class="btn btn-outline">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    /* ============================================
+   ESTILO MEDIEVAL PARA GESTIÓN DE LIBROS
+   Biblioteca Antigua - Versión Manuscrito
+   ============================================ */
+
+/* Tarjetas de estadísticas estilo pergamino */
+.stats-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    background: linear-gradient(135deg, var(--parchment) 0%, var(--parchment-dark) 100%);
+    border: 2px solid var(--gold);
+    color: var(--ink-dark);
+    padding: 1.5rem;
+    border-radius: 5px;
+    text-align: center;
+    box-shadow: var(--shadow-parchment);
+    position: relative;
+    transition: all 0.3s;
+}
+
+.stat-card::before {
+    content: '⚜️';
+    position: absolute;
+    top: -10px;
+    left: -10px;
+    font-size: 1.2rem;
+    opacity: 0.5;
+}
+
+.stat-card::after {
+    content: '⚜️';
+    position: absolute;
+    bottom: -10px;
+    right: -10px;
+    font-size: 1.2rem;
+    opacity: 0.5;
+    transform: rotate(180deg);
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-illuminated);
+    border-color: var(--gold-dark);
+}
+
+.stat-number {
+    font-size: 2.5rem;
+    font-weight: bold;
+    margin-bottom: 0.5rem;
+    color: var(--gold-dark);
+    font-family: 'Georgia', serif;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.stat-label {
+    font-size: 0.9rem;
+    opacity: 0.9;
+    color: var(--ink-brown);
+    font-family: 'Georgia', serif;
+}
+
+/* Modal estilo medieval */
+.modal-large {
+    max-width: 800px;
+    width: 90%;
+}
+
+.modal-body {
+    padding: 1.5rem;
+    max-height: 60vh;
+    overflow-y: auto;
+    background: var(--parchment-light);
+}
+
+/* Estilo para scroll del modal */
+.modal-body::-webkit-scrollbar {
+    width: 8px;
+}
+
+.modal-body::-webkit-scrollbar-track {
+    background: var(--parchment-dark);
+    border-radius: 10px;
+}
+
+.modal-body::-webkit-scrollbar-thumb {
+    background: var(--leather);
+    border-radius: 10px;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+/* Badges medievales */
+.badge {
+    display: inline-block;
+    padding: 0.2rem 0.7rem;
+    border-radius: 15px;
+    font-size: 0.7rem;
+    margin: 0.1rem;
+    font-family: 'Georgia', serif;
+}
+
+.badge-author {
+    background: linear-gradient(135deg, var(--leather) 0%, var(--ink-brown) 100%);
+    color: var(--parchment);
+    border: 1px solid var(--gold);
+}
+
+.badge-category {
+    background: linear-gradient(135deg, var(--forest) 0%, #1a3a0a 100%);
+    color: var(--parchment);
+    border: 1px solid var(--gold);
+}
+
+/* Estado de libros */
+.status-badge {
+    display: inline-block;
+    padding: 0.3rem 0.8rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: bold;
+    font-family: 'Georgia', serif;
+}
+
+.status-available {
+    background: rgba(45, 80, 22, 0.2);
+    border: 1px solid var(--forest);
+    color: var(--forest);
+}
+
+.status-unavailable {
+    background: rgba(139, 0, 0, 0.2);
+    border: 1px solid var(--ruby);
+    color: var(--ruby-dark);
+}
+
+/* Barra de filtros */
+.filters-bar {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    padding: 1rem;
+    background: var(--parchment);
+    border: 1px solid var(--border-pattern);
+    border-radius: 10px;
+}
+
+.search-box {
+    flex: 1;
+    min-width: 200px;
+}
+
+.search-box input {
+    background: var(--parchment-light);
+    border: 1px solid var(--border-pattern);
+    padding: 0.5rem;
+    border-radius: 5px;
+    font-family: 'Georgia', serif;
+}
+
+.filter-group {
+    min-width: 150px;
+}
+
+.filter-group select {
+    background: var(--parchment-light);
+    border: 1px solid var(--border-pattern);
+    padding: 0.5rem;
+    border-radius: 5px;
+    font-family: 'Georgia', serif;
+}
+
+/* Botón agregar estilo medieval */
+.btn-add-book {
+    margin-bottom: 2rem;
+    padding: 0.75rem 1.5rem;
+    font-size: 1rem;
+    background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
+    color: var(--ink-dark);
+    border: 1px solid var(--gold);
+}
+
+.btn-add-book:hover {
+    background: linear-gradient(135deg, var(--gold-dark) 0%, var(--gold) 100%);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-illuminated);
+}
+
+/* Tabla estilo catálogo antiguo */
+.books-table-container {
+    background: var(--parchment);
+    border: 1px solid var(--border-pattern);
+    border-radius: 10px;
+    padding: 1.5rem;
+    overflow-x: auto;
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 800px;
+}
+
+.admin-table thead {
+    background: linear-gradient(135deg, var(--leather) 0%, var(--ink-brown) 100%);
+    color: var(--parchment);
+    border-bottom: 2px solid var(--gold);
+}
+
+.admin-table th {
+    padding: 1rem;
+    text-align: left;
+    font-family: 'Georgia', serif;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+.admin-table td {
+    padding: 0.75rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border-pattern);
+    color: var(--ink-dark);
+}
+
+.admin-table tbody tr:hover {
+    background: rgba(212, 175, 55, 0.1);
+}
+
+/* Modal medieval */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.7);
+    animation: fadeIn 0.3s;
+}
+
+.modal-content {
+    background: var(--parchment-light);
+    margin: 5% auto;
+    padding: 0;
+    border-radius: 15px;
+    box-shadow: 0 5px 30px rgba(0, 0, 0, 0.4);
+    animation: slideDown 0.3s;
+    border: 2px solid var(--gold);
+}
+
+.modal-header {
+    padding: 1.5rem;
+    background: linear-gradient(135deg, var(--leather) 0%, var(--ink-brown) 100%);
+    color: var(--parchment);
+    border-radius: 13px 13px 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid var(--gold);
+}
+
+.modal-header h3 {
+    margin: 0;
+    font-family: 'Georgia', serif;
+    color: var(--gold);
+}
+
+.close {
+    font-size: 28px;
+    font-weight: bold;
+    cursor: pointer;
+    color: var(--parchment);
+    transition: color 0.3s;
+}
+
+.close:hover {
+    color: var(--gold);
+}
+
+.modal-actions {
+    padding: 1.5rem;
+    border-top: 1px solid var(--gold);
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+    background: var(--parchment);
+    border-radius: 0 0 13px 13px;
+}
+
+/* Formularios medievales */
+.form-group {
+    margin-bottom: 1rem;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: bold;
+    color: var(--ink-brown);
+    font-family: 'Georgia', serif;
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: 0.6rem;
+    border: 1px solid var(--border-pattern);
+    border-radius: 5px;
+    background: var(--parchment);
+    color: var(--ink-dark);
+    font-family: 'Georgia', serif;
+    transition: all 0.3s;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    outline: none;
+    border-color: var(--gold);
+    box-shadow: var(--shadow-illuminated);
+}
+
+.form-group select[multiple] {
+    height: auto;
+    min-height: 120px;
+}
+
+select[multiple] option {
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--border-pattern);
+    background: var(--parchment);
+    color: var(--ink-dark);
+}
+
+select[multiple] option:hover {
+    background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
+    color: var(--ink-dark);
+}
+
+select[multiple] option:checked {
+    background: linear-gradient(135deg, var(--forest) 0%, #1a3a0a 100%);
+    color: white;
+}
+
+/* Botones medievales dentro de modales */
+.modal-actions .btn {
+    padding: 0.6rem 1.2rem;
+}
+
+/* Animaciones */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes slideDown {
+    from {
+        transform: translateY(-50px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+/* Responsive medieval */
+@media (max-width: 768px) {
+    .form-row {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+    }
+    
+    .stats-cards {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.8rem;
+    }
+    
+    .stat-card {
+        padding: 1rem;
+    }
+    
+    .stat-number {
+        font-size: 1.8rem;
+    }
+    
+    .stat-label {
+        font-size: 0.75rem;
+    }
+    
+    .filters-bar {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .search-box,
+    .filter-group {
+        width: 100%;
+    }
+    
+    .modal-content {
+        width: 95%;
+        margin: 10% auto;
+    }
+    
+    .modal-header {
+        padding: 1rem;
+    }
+    
+    .modal-body {
+        padding: 1rem;
+        max-height: 50vh;
+    }
+    
+    .modal-actions {
+        padding: 1rem;
+        flex-direction: column;
+    }
+    
+    .modal-actions .btn {
+        width: 100%;
+        text-align: center;
+    }
+    
+    .admin-table {
+        font-size: 0.85rem;
+    }
+    
+    .admin-table th,
+    .admin-table td {
+        padding: 0.5rem;
+    }
+    
+    .badge {
+        font-size: 0.6rem;
+        padding: 0.1rem 0.4rem;
+    }
+    
+    .status-badge {
+        font-size: 0.65rem;
+        padding: 0.2rem 0.5rem;
+    }
+}
+
+/* Tablets */
+@media (min-width: 769px) and (max-width: 1024px) {
+    .stats-cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .form-row {
+        grid-template-columns: 1fr 1fr;
+    }
+    
+    .admin-table {
+        font-size: 0.9rem;
+    }
+}
+
+/* Efecto de pergamino antiguo para la tabla */
+.admin-table {
+    position: relative;
+}
+
+.admin-table::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 100%;
+    background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(139, 69, 19, 0.03) 2px,
+        rgba(139, 69, 19, 0.03) 4px
+    );
+    pointer-events: none;
+}
+
+/* Detalles adicionales medievales */
+.form-group input[type="checkbox"] {
+    width: auto;
+    margin-right: 0.5rem;
+}
+
+/* Tooltips medievales */
+[data-tooltip] {
+    position: relative;
+    cursor: help;
+}
+
+[data-tooltip]:hover::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink-brown);
+    color: var(--parchment);
+    padding: 0.3rem 0.6rem;
+    border-radius: 5px;
+    font-size: 0.7rem;
+    white-space: nowrap;
+    z-index: 1000;
+    border: 1px solid var(--gold);
+    font-family: 'Georgia', serif;
+}
+
+/* Select personalizado */
+select {
+    cursor: pointer;
+}
+
+/* Inputs con estilo de tinta */
+.form-group input {
+    transition: all 0.3s;
+}
+
+.form-group input:focus {
+    background: var(--parchment-light);
+    transform: scale(1.01);
+}
+</style>
+
+<script>
+    // Datos de libros para edición (pasar desde el backend)
+    const booksData = {
+        {% for book in books %}
+        "{{ book.id }}": {
+            title: {{ book.title|tojson }},
+            isbn: {{ book.isbn|tojson }},
+            year: {{ book.year if book.year is not none else 'null' }},
+            file_url: {{ book.file_url|tojson }},
+            available: {{ (book.available)|tojson }},
+            authors: {{ book.authors|map(attribute='id')|list|tojson }},
+            categories: {{ book.categories|map(attribute='id')|list|tojson }}
+        }{% if not loop.last %},{% endif %}
+        {% endfor %}
+    };
+    
+    // Abrir modal de agregar
+    function openAddModal() {
+        document.getElementById('addModal').style.display = 'block';
+        document.body.style.overflow = 'hidden';
+    }
+    
+    function closeAddModal() {
+        document.getElementById('addModal').style.display = 'none';
+        document.body.style.overflow = 'auto';
+    }
+    
+    // Abrir modal de edición
+    function openEditModal(bookId) {
+        const book = booksData[bookId];
+        if (!book) return;
+        
+        const form = document.getElementById('editBookForm');
+        form.action = `/admin/books/edit/${bookId}`;
+        
+        // Llenar campos del formulario
+        document.getElementById('edit_title').value = book.title;
+        document.getElementById('edit_isbn').value = book.isbn;
+        document.getElementById('edit_year').value = book.year;
+        document.getElementById('edit_file_url').value = book.file_url;
+        document.getElementById('edit_available').checked = book.available;
+        
+        // Seleccionar autores
+        const authorSelect = document.getElementById('edit_authors');
+        for (let i = 0; i < authorSelect.options.length; i++) {
+            authorSelect.options[i].selected = book.authors.includes(parseInt(authorSelect.options[i].value));
+        }
+        
+        // Seleccionar categorías
+        const categorySelect = document.getElementById('edit_categories');
+        for (let i = 0; i < categorySelect.options.length; i++) {
+            categorySelect.options[i].selected = book.categories.includes(parseInt(categorySelect.options[i].value));
+        }
+        
+        // Mostrar modal
+        document.getElementById('editModal').style.display = 'block';
+        document.body.style.overflow = 'hidden';
+    }
+
+    // Filtrar libros por prefijo (coincidencia desde el inicio)
+    function filterBooks() {
+        const searchTerm = document.getElementById('searchBook').value.toLowerCase().trim();
+        const rows = document.querySelectorAll('.book-row');
+    
+        rows.forEach(row => {
+            const title = row.getAttribute('data-title') || '';
+        
+            let matchesSearch = true;
+            if (searchTerm !== '') {
+                // Verifica si el título COMIENZA con el término
+                matchesSearch = title.startsWith(searchTerm);
+            }
+        
+            row.style.display = matchesSearch ? '' : 'none';
+        });
+    }
+    
+    function closeEditModal() {
+        document.getElementById('editModal').style.display = 'none';
+        document.body.style.overflow = 'auto';
+    }
+    
+    // Cerrar modales al hacer clic fuera
+    window.onclick = function(event) {
+        const addModal = document.getElementById('addModal');
+        const editModal = document.getElementById('editModal');
+        if (event.target == addModal) closeAddModal();
+        if (event.target == editModal) closeEditModal();
+    }
+    
+    // Cerrar con tecla ESC
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            closeAddModal();
+            closeEditModal();
+        }
+    });
+</script>
+{% endblock %}

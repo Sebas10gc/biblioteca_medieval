@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="back-nav">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-outline btn-sm">← Volver al Panel</a>
+</div>
+
+<div class="book-detail">
+    <h2>{{ book.title }}</h2>
+    
+    <div class="detail-section">
+        <h3>Información General</h3>
+        <p><strong>ISBN:</strong> {{ book.isbn }}</p>
+        <p><strong>Año de Publicación:</strong> {{ book.year }}</p>
+        <p><strong>Disponibilidad:</strong> 
+            <span class="{% if book.available %}available{% else %}unavailable{% endif %}">
+                {{ "Disponible" if book.available else "No disponible" }}
+            </span>
+        </p>
+    </div>
+    
+    <div class="detail-section">
+        <h3>Autores</h3>
+        <ul>
+            {% for author in book.authors %}
+                <li>{{ author.name }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    
+    <div class="detail-section">
+        <h3>Categorías</h3>
+        <ul>
+            {% for category in book.categories %}
+                <li>{{ category.name }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    
+    {% if book.available %}
+    <div class="action-buttons">
+        <button onclick="reserveBook('{{ book.id }}')" class="btn btn-primary">
+            📖 Reservar Libro Físico
+        </button>
+        {% if book.file_url %}
+        <a href="/client/download/{{ book.id }}" class="btn btn-secondary">
+            📥 Descargar PDF
+        </a>
+        {% endif %}
+    </div>
+    {% else %}
+    <div class="book-unavailable-message">
+        <p>⚠️ Este libro no está disponible actualmente.</p>
+        {% if session.user.user_type == 'client' %}
+        <a href="/client/my-reservations" class="btn btn-outline">Ver mis reservas</a>
+        {% endif %}
+    </div>
+    {% endif %}
+    
+    <a href="/client/books" class="btn">Volver al Catálogo</a>
+</div>
+
+<script>
+function reserveBook(bookId) {
+    if (!confirm('¿Confirmas la reserva de este libro? Tendrás 7 días para recogerlo.')) {
+        return;
+    }
+    
+    fetch(`/client/reserve/${bookId}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('✅ ' + data.message + '\nCódigo de reserva: ' + (data.reservation?.reservation_code || 'N/A'));
+            location.reload();
+        } else {
+            alert('❌ Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error al procesar la reserva');
+    });
+}
+</script>
+{% endblock %}

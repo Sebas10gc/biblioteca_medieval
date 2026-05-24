@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="back-nav">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-outline btn-sm">← Volver al Panel</a>
+</div>
+
+<h2>Catálogo de Libros</h2>
+
+{% if search_query %}
+    <p>Resultados de búsqueda para "{{ search_query }}" ({{ search_type }})</p>
+{% endif %}
+
+<div class="books-grid">
+    {% for book in books %}
+    <div class="book-card">
+        <h3>{{ book.title }}</h3>
+        <p><strong>ISBN:</strong> {{ book.isbn }}</p>
+        <p><strong>Año:</strong> {{ book.year }}</p>
+        <p><strong>Autores:</strong> 
+            {% for author in book.authors %}
+                {{ author.name }}{% if not loop.last %}, {% endif %}
+            {% endfor %}
+        </p>
+        <p><strong>Categorías:</strong>
+            {% for category in book.categories %}
+                {{ category.name }}{% if not loop.last %}, {% endif %}
+            {% endfor %}
+        </p>
+        <p><strong>Disponible:</strong> {{ "Sí" if book.available else "No" }}</p>
+        <a href="/client/book/{{ book.id }}" class="btn">Ver Detalles</a>
+    </div>
+    {% else %}
+    <p>No hay libros disponibles.</p>
+    {% endfor %}
+</div>
+{% endblock %}

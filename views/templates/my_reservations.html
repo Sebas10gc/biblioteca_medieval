@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="back-nav">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-outline btn-sm">← Volver al Panel</a>
+</div>
+
+<h2>📚 Mis Libros Reservados</h2>
+
+<!-- Estadísticas de reservas -->
+<div class="stats-cards">
+    <div class="stat-card">
+        <div class="stat-number">{{ reservations|length }}</div>
+        <div class="stat-label">Total Reservas</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ reservations|selectattr('status', 'equalto', 'active')|list|length }}</div>
+        <div class="stat-label">Reservas Activas</div>
+    </div>
+</div>
+
+{% if reservations %}
+    <div class="reservations-grid">
+        {% for reservation in reservations %}
+        <div class="reservation-card" data-reservation-id="{{ reservation.id }}">
+            <div class="reservation-header">
+                <span class="reservation-code">📖 Código: {{ reservation.reservation_code }}</span>
+                <span class="reservation-date">📅 {{ reservation.reservation_date[:10] }}</span>
+            </div>
+            
+            <div class="reservation-body">
+                <h3>{{ reservation.book.title }}</h3>
+                <p><strong>ISBN:</strong> {{ reservation.book.isbn }}</p>
+                <p><strong>Año:</strong> {{ reservation.book.year }}</p>
+                
+                <div class="book-details">
+                    <div class="detail-group">
+                        <strong>✍️ Autores:</strong>
+                        <div class="book-authors">
+                            {% for author in reservation.book.authors %}
+                                <span class="badge badge-author">{{ author.name }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div class="detail-group">
+                        <strong>🏷️ Categorías:</strong>
+                        <div class="book-categories">
+                            {% for category in reservation.book.categories %}
+                                <span class="badge badge-category">{{ category.name }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="reservation-status">
+                    <span class="status-badge status-active">✓ Activa</span>
+                    <span class="reservation-info">
+                        Reservado el: {{ reservation.reservation_date|replace('T', ' ')|truncate(16, True, '') }}
+                    </span>
+                </div>
+            </div>
+            
+            <div class="reservation-actions">
+                {% if reservation.book.file_url %}
+                    <a href="{{ url_for('client_download_book', book_id=reservation.book.id) }}" class="btn btn-primary btn-sm">
+                        📥 Descargar Libro
+                    </a>
+                {% endif %}
+
+                <button onclick="cancelReservation({{ reservation.id }})" class="btn btn-danger btn-sm cancel-reservation-button">
+                    ❌ Cancelar Reserva
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state">
+        <div class="empty-icon">📚</div>
+        <h3>No tienes libros reservados</h3>
+        <p>Explora nuestro catálogo y reserva los libros que te interesen.</p>
+        <a href="{{ url_for('client_books') }}" class="btn btn-primary">Ver Catálogo</a>
+    </div>
+{% endif %}
+
+<style>
+    /* Estilo medieval para las reservas */
+    .reservations-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+        gap: 1.5rem;
+        margin-top: 2rem;
+    }
+    
+    .reservation-card {
+        background: var(--parchment);
+        border: 1px solid var(--border-pattern);
+        border-radius: 10px;
+        overflow: hidden;
+        transition: all 0.3s;
+        box-shadow: var(--shadow-parchment);
+    }
+    
+    .reservation-card:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--shadow-illuminated);
+        border-color: var(--gold);
+    }
+    
+    .reservation-header {
+        background: linear-gradient(135deg, var(--leather) 0%, var(--ink-brown) 100%);
+        color: var(--parchment);
+        padding: 1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 2px solid var(--gold);
+    }
+    
+    .reservation-code {
+        font-family: monospace;
+        font-size: 0.8rem;
+        letter-spacing: 1px;
+    }
+    
+    .reservation-date {
+        font-size: 0.8rem;
+    }
+    
+    .reservation-body {
+        padding: 1.5rem;
+    }
+    
+    .reservation-body h3 {
+        color: var(--ink-brown);
+        margin-bottom: 1rem;
+        font-size: 1.2rem;
+    }
+    
+    .book-details {
+        margin: 1rem 0;
+        padding: 1rem;
+        background: rgba(212, 175, 55, 0.1);
+        border-radius: 8px;
+    }
+    
+    .detail-group {
+        margin-bottom: 0.5rem;
+    }
+    
+    .detail-group strong {
+        color: var(--ink-brown);
+        display: block;
+        margin-bottom: 0.3rem;
+    }
+    
+    .book-authors, .book-categories {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.3rem;
+    }
+    
+    .reservation-status {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border-pattern);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    
+    .status-active {
+        background: rgba(45, 80, 22, 0.2);
+        border: 1px solid var(--forest);
+        color: var(--forest);
+    }
+    
+    .reservation-info {
+        font-size: 0.8rem;
+        color: var(--ink-brown);
+    }
+    
+    .reservation-actions {
+        padding: 1rem;
+        background: rgba(0, 0, 0, 0.05);
+        display: flex;
+        gap: 0.5rem;
+        justify-content: flex-end;
+    }
+    
+    .btn-sm {
+        padding: 0.4rem 0.8rem;
+        font-size: 0.85rem;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: var(--parchment);
+        border-radius: 10px;
+        border: 2px dashed var(--gold);
+    }
+    
+    .empty-icon {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+    }
+    
+    .empty-state h3 {
+        color: var(--ink-brown);
+        margin-bottom: 0.5rem;
+    }
+    
+    .empty-state p {
+        color: var(--ink-dark);
+        margin-bottom: 1.5rem;
+    }
+    
+    @media (max-width: 768px) {
+        .reservations-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .reservation-header {
+            flex-direction: column;
+            gap: 0.5rem;
+            text-align: center;
+        }
+        
+        .reservation-actions {
+            flex-direction: column;
+        }
+        
+        .reservation-actions .btn {
+            width: 100%;
+            text-align: center;
+        }
+        
+        .reservation-status {
+            flex-direction: column;
+            text-align: center;
+        }
+    }
+</style>
+
+<script>
+    function cancelReservation(reservationId) {
+        if (confirm('¿Estás seguro de que deseas cancelar esta reserva?')) {
+            fetch(`/client/cancel-reservation/${reservationId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error al cancelar la reserva');
+            });
+        }
+    }
+</script>
+{% endblock %}

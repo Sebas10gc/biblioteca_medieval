@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="back-nav">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-outline btn-sm">← Volver al Panel</a>
+</div>
+
+<h2>📋 Gestión de Reservas</h2>
+
+<!-- Estadísticas de reservas -->
+<div class="stats-cards">
+    <div class="stat-card">
+        <div class="stat-number">{{ summary.total }}</div>
+        <div class="stat-label">Total Reservas</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ summary.active }}</div>
+        <div class="stat-label">Activas</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ summary.cancelled }}</div>
+        <div class="stat-label">Canceladas</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ summary.completed }}</div>
+        <div class="stat-label">Completadas</div>
+    </div>
+</div>
+
+<!-- Filtros -->
+<div class="filters-bar">
+    <div class="search-box">
+        <input type="text" id="searchReservation" placeholder="🔍 Buscar por usuario, libro o código..." class="form-input" onkeyup="filterReservations()">
+    </div>
+    <div class="filter-group">
+        <select id="filterStatus" onchange="filterReservations()" class="form-input">
+            <option value="all">Todos los estados</option>
+            <option value="active">Activas</option>
+            <option value="cancelled">Canceladas</option>
+            <option value="completed">Completadas</option>
+        </select>
+    </div>
+</div>
+
+<!-- Tabla de reservas -->
+<div class="table-container">
+    <table class="admin-table" id="reservationsTable">
+        <thead>
+            <tr>
+                <th>Código</th>
+                <th>Usuario</th>
+                <th>Email</th>
+                <th>Libro</th>
+                <th>Fecha Reserva</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for reservation in reservations %}
+            <tr class="reservation-row" data-status="{{ reservation.status }}">
+                <td><span class="res-code">{{ reservation.reservation_code }}</span></td>
+                <td>{{ reservation.users.name }}</td>
+                <td>{{ reservation.users.email }}</td>
+                <td>{{ reservation.books.title }}<br>
+                    <small>{{ reservation.books.isbn }}</small>
+                </td>
+                <td>{{ reservation.reservation_date[:10] }}<br>
+                    <small>{{ reservation.reservation_date[11:16] }}</small>
+                </td>
+                <td>
+                    <span class="status-badge 
+                        {% if reservation.status == 'active' %}status-active
+                        {% elif reservation.status == 'cancelled' %}status-cancelled
+                        {% else %}status-completed{% endif %}">
+                        {% if reservation.status == 'active' %}✓ Activa
+                        {% elif reservation.status == 'cancelled' %}✗ Cancelada
+                        {% else %}✔ Completada{% endif %}
+                    </span>
+                </td>
+                <td>
+                    <button onclick="viewReservationDetails('{{ reservation.id }}')" class="btn btn-outline btn-sm">Ver Detalle</button>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7" style="text-align: center;">No hay reservas registradas</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<style>
+    .res-code {
+        font-family: monospace;
+        font-size: 0.8rem;
+        background: #f0f0f0;
+        padding: 0.2rem 0.4rem;
+        border-radius: 4px;
+    }
+    
+    .status-active { background: #d4edda; color: #155724; }
+    .status-cancelled { background: #f8d7da; color: #721c24; }
+    .status-completed { background: #cce5ff; color: #004085; }
+    
+    .table-container {
+        overflow-x: auto;
+    }
+    
+    .btn-sm {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.75rem;
+    }
+</style>
+
+<script>
+    function filterReservations() {
+        const searchTerm = document.getElementById('searchReservation').value.toLowerCase();
+        const statusFilter = document.getElementById('filterStatus').value;
+        const rows = document.querySelectorAll('.reservation-row');
+        
+        rows.forEach(row => {
+            const user = row.cells[1]?.textContent.toLowerCase() || '';
+            const email = row.cells[2]?.textContent.toLowerCase() || '';
+            const book = row.cells[3]?.textContent.toLowerCase() || '';
+            const code = row.cells[0]?.textContent.toLowerCase() || '';
+            const status = row.getAttribute('data-status');
+            
+            const matchesSearch = searchTerm === '' || 
+                user.includes(searchTerm) || 
+                email.includes(searchTerm) || 
+                book.includes(searchTerm) || 
+                code.includes(searchTerm);
+            
+            const matchesStatus = statusFilter === 'all' || status === statusFilter;
+            
+            row.style.display = matchesSearch && matchesStatus ? '' : 'none';
+        });
+    }
+    
+    function viewReservationDetails(id) {
+        alert('Detalles de reserva #' + id + '\nFuncionalidad en desarrollo');
+    }
+</script>
+{% endblock %}

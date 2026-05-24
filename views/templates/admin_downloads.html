@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="back-nav">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-outline btn-sm">← Volver al Panel</a>
+</div>
+
+<h2>📥 Registro de Descargas</h2>
+
+<!-- Estadísticas de descargas -->
+<div class="stats-cards">
+    <div class="stat-card">
+        <div class="stat-number">{{ summary.total }}</div>
+        <div class="stat-label">Total Descargas</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ summary.today }}</div>
+        <div class="stat-label">Hoy</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ summary.this_week }}</div>
+        <div class="stat-label">Esta Semana</div>
+    </div>
+</div>
+
+<!-- Filtros -->
+<div class="filters-bar">
+    <div class="search-box">
+        <input type="text" id="searchDownload" placeholder="🔍 Buscar por usuario, libro o email..." class="form-input" onkeyup="filterDownloads()">
+    </div>
+    <div class="filter-group">
+        <select id="filterDate" onchange="filterDownloads()" class="form-input">
+            <option value="all">Todas las fechas</option>
+            <option value="today">Hoy</option>
+            <option value="week">Esta semana</option>
+            <option value="month">Este mes</option>
+        </select>
+    </div>
+</div>
+
+<!-- Tabla de descargas -->
+<div class="table-container">
+    <table class="admin-table" id="downloadsTable">
+        <thead>
+            <tr>
+                <th>Usuario</th>
+                <th>Email</th>
+                <th>Libro</th>
+                <th>Fecha Descarga</th>
+                <th>IP</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for download in downloads %}
+            <tr class="download-row" data-date="{{ download.download_date[:10] }}">
+                <td>{{ download.users.name }}</td>
+                <td>{{ download.users.email }}</td>
+                <td>
+                    {{ download.books.title }}<br>
+                    <small>{{ download.books.isbn }}</small>
+                </td>
+                <td>{{ download.download_date[:10] }}<br>
+                    <small>{{ download.download_date[11:16] }}</small>
+                </td>
+                <td>{{ download.ip_address or 'N/A' }}</td>
+                <td>
+                    <button onclick="viewBookDetails('{{ download.book_id }}')" class="btn btn-outline btn-sm">Ver Libro</button>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" style="text-align: center;">No hay descargas registradas</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<style>
+    .table-container {
+        overflow-x: auto;
+    }
+    
+    .btn-sm {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.75rem;
+    }
+    
+    small {
+        color: #666;
+    }
+</style>
+
+<script>
+    function filterDownloads() {
+        const searchTerm = document.getElementById('searchDownload').value.toLowerCase();
+        const dateFilter = document.getElementById('filterDate').value;
+        const rows = document.querySelectorAll('.download-row');
+        const today = new Date().toISOString().slice(0, 10);
+        
+        rows.forEach(row => {
+            const user = row.cells[0]?.textContent.toLowerCase() || '';
+            const email = row.cells[1]?.textContent.toLowerCase() || '';
+            const book = row.cells[2]?.textContent.toLowerCase() || '';
+            const date = row.getAttribute('data-date');
+            
+            const matchesSearch = searchTerm === '' || 
+                user.includes(searchTerm) || 
+                email.includes(searchTerm) || 
+                book.includes(searchTerm);
+            
+            let matchesDate = true;
+            if (dateFilter === 'today') {
+                matchesDate = date === today;
+            } else if (dateFilter === 'week') {
+                const weekAgo = new Date();
+                weekAgo.setDate(weekAgo.getDate() - 7);
+                matchesDate = new Date(date) >= weekAgo;
+            } else if (dateFilter === 'month') {
+                const monthAgo = new Date();
+                monthAgo.setMonth(monthAgo.getMonth() - 1);
+                matchesDate = new Date(date) >= monthAgo;
+            }
+            
+            row.style.display = matchesSearch && matchesDate ? '' : 'none';
+        });
+    }
+    
+    function viewBookDetails(bookId) {
+        window.location.href = `/admin/books?view=${bookId}`;
+    }
+</script>
+{% endblock %}

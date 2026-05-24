@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>{% block title %}Biblioteca Medieval{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        * { box-sizing: border-box; }
+        body { overflow-x: hidden; width: 100%; }
+        html { scroll-behavior: smooth; }
+        img, iframe, video { max-width: 100%; height: auto; }
+
+        @media (hover: none) and (pointer: coarse) {
+            button, .btn, a {
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <h1>📜 Biblioteca Virtual</h1>
+        {% if session.user %}
+            <p>⚔ {{ session.user.name }} &mdash; {{ 'Administrador' if session.user.user_type == 'admin' else 'Lector' }}</p>
+            <a href="/logout"><span>Abandonar la Sala</span></a>
+        {% endif %}
+    </nav>
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>
